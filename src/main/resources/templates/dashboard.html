@@ -13,23 +13,53 @@
         }
         .container { max-width: 1160px; margin: 0 auto; }
 
-        /* Header & live summary strip */
+        /* Header & stats */
         .header {
             display: flex; flex-wrap: wrap; justify-content: space-between;
-            align-items: center; gap: 12px; margin-bottom: 18px;
+            align-items: center; gap: 12px; margin-bottom: 16px;
         }
+        .header-actions { display: flex; flex-wrap: wrap; gap: 8px; }
         h1 { margin: 0; font-size: 24px; color: #f0f6fc; }
         h2 {
             color: #58a6ff; border-bottom: 1px solid #30363d;
-            padding-bottom: 6px; margin-top: 0; font-size: 17px;
+            padding-bottom: 6px; margin-top: 0; font-size: 16px;
             display: flex; justify-content: space-between; align-items: center;
         }
-        .stats-bar { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 18px; }
+        .stats-bar { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; }
         .stat-pill {
             background: #161b22; border: 1px solid #30363d; border-radius: 8px;
             padding: 8px 14px; font-size: 13px; display: flex; align-items: center; gap: 8px;
         }
         .stat-val { font-weight: 700; color: #58a6ff; font-family: 'Consolas', monospace; }
+
+        /* Collapsible server key box */
+        .key-box {
+            display: none; background: #0d1117; border: 1px solid #30363d;
+            border-radius: 8px; padding: 12px 14px; margin-bottom: 16px; font-size: 12px;
+        }
+        .key-box.open { display: block; }
+        .key-mono {
+            font-family: 'Consolas', monospace; color: #79c0ff;
+            word-break: break-all; margin-top: 6px; display: block;
+        }
+
+        /* Pipeline visual indicator */
+        .pipeline {
+            display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+            margin-bottom: 14px; padding: 10px 12px; border-radius: 8px;
+            background: #0d1117; border: 1px solid #30363d; font-size: 13px;
+        }
+        .pipe-node {
+            padding: 4px 10px; border-radius: 6px; border: 1px solid #30363d;
+            color: #8b949e; transition: all 0.2s ease;
+        }
+        .pipe-node.lit {
+            border-color: #58a6ff; background: #101d30; color: #f0f6fc; font-weight: 600;
+        }
+        .pipe-node.done {
+            border-color: #2ea043; background: #071e12; color: #56d364; font-weight: 600;
+        }
+        .pipe-arrow { color: #484f58; font-weight: 700; }
 
         .grid { display: grid; gap: 16px; }
         .grid-2 { grid-template-columns: 1fr 1fr; }
@@ -53,7 +83,6 @@
             display: inline-flex; align-items: center; justify-content: center;
             background: #30363d; color: #e6edf3; border-radius: 50%;
             width: 24px; height: 24px; font-size: 13px; font-weight: 700;
-            transition: background 0.2s ease;
         }
         .step-box.active .step-num { background: #1f6feb; color: #fff; }
 
@@ -69,7 +98,7 @@
         .device {
             border: 1px solid #30363d; border-radius: 8px; padding: 12px;
             margin-bottom: 10px; background: #0d1117;
-            transition: transform 0.15s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+            transition: border-color 0.2s ease, box-shadow 0.2s ease;
         }
         .device:last-child { margin-bottom: 0; }
         .device.bridge { border-color: #2ea043; background: #071e12; }
@@ -107,7 +136,7 @@
         button:disabled { opacity: 0.55; cursor: not-allowed; }
         button.secondary { background: #1f6feb; }
         button.secondary:hover:not(:disabled) { background: #388bfd; }
-        button.ghost { background: #21262d; color: #c9d1d9; padding: 5px 10px; }
+        button.ghost { background: #21262d; color: #c9d1d9; padding: 6px 11px; }
         button.ghost:hover:not(:disabled) { background: #30363d; color: #fff; }
         button.danger { background: #da3633; }
         button.danger:hover:not(:disabled) { background: #f85149; }
@@ -167,7 +196,17 @@
                 Send money with zero internet. Encrypted packets gossip phone-to-phone until a 4G bridge uploads them.
             </p>
         </div>
-        <button class="danger" id="btnReset" onclick="resetMesh()">🗑 Reset Mesh + Cache</button>
+        <div class="header-actions">
+            <button type="button" class="ghost" onclick="toggleKeyBox()">🔑 Server Key</button>
+            <button type="button" class="secondary" id="btnAuto" onclick="runAutoDemo()">⚡ Auto-Run Demo</button>
+            <button type="button" class="danger" id="btnReset" onclick="resetMesh()">🗑 Reset</button>
+        </div>
+    </div>
+
+    <div class="key-box" id="keyBox">
+        <strong id="keyAlgo">Loading server key...</strong>
+        <span class="small" id="keyScheme" style="margin-left: 8px;"></span>
+        <span class="key-mono" id="keyValue"></span>
     </div>
 
     <div class="stats-bar">
@@ -178,13 +217,24 @@
     </div>
 
     <div class="card" style="margin-bottom: 16px;">
-        <h2>🎬 Interactive Demo Flow <span class="small" id="flowHint">Start at Step 1</span></h2>
+        <h2>🎬 Interactive Demo Flow <span class="small" id="flowHint">Next: Inject a payment (Step 1)</span></h2>
+
+        <div class="pipeline">
+            <span class="pipe-node" id="pipe1">1. Encrypt &amp; Inject</span>
+            <span class="pipe-arrow">→</span>
+            <span class="pipe-node" id="pipe2">2. Bluetooth Gossip</span>
+            <span class="pipe-arrow">→</span>
+            <span class="pipe-node" id="pipe3">3. 4G Bridge Upload</span>
+            <span class="pipe-arrow">→</span>
+            <span class="pipe-node" id="pipe4">4. Ledger Settled</span>
+        </div>
+
         <div class="steps">
             <div class="step-box active" id="step1Box">
                 <div class="step-header">
                     <span class="step-num">1</span>
                     <strong>Compose Payment</strong>
-                    <span class="small">(simulates offline sender phone)</span>
+                    <span class="small">(encrypts on offline sender phone)</span>
                 </div>
                 <div class="form-row">
                     <select id="senderVpa" title="Sender VPA">
@@ -201,12 +251,16 @@
                         <option>dave@demo</option>
                     </select>
                     <span>₹</span>
-                    <input type="number" id="amount" value="500" min="1" style="width: 90px">
+                    <input type="number" id="amount" value="500" min="1" style="width: 88px">
                     <span class="chip" onclick="setAmount(100)">₹100</span>
                     <span class="chip" onclick="setAmount(500)">₹500</span>
                     <span class="chip" onclick="setAmount(1000)">₹1,000</span>
-                    <span class="small" style="margin-left: 4px;">PIN</span>
-                    <input type="password" id="pin" value="1234" style="width: 72px" maxlength="4">
+                    <span class="small">PIN</span>
+                    <input type="password" id="pin" value="1234" style="width: 68px" maxlength="4">
+                    <span class="small">From</span>
+                    <select id="startDevice" title="Starting offline device">
+                        <option value="phone-alice">phone-alice</option>
+                    </select>
                     <button id="btnSend" onclick="sendPacket()">📤 Inject into Mesh</button>
                 </div>
             </div>
@@ -230,7 +284,7 @@
                     </div>
                     <div class="form-row">
                         <button class="secondary" id="btnFlush" onclick="flushBridges()">📡 Upload to Backend</button>
-                        <span class="small">Tests deduplication & settlement</span>
+                        <span class="small">Tests deduplication &amp; settlement</span>
                     </div>
                 </div>
             </div>
@@ -270,7 +324,7 @@
             🪵 Activity Log
             <button type="button" class="ghost" onclick="clearLog()">Clear</button>
         </h2>
-        <div id="log">Ready. Inject a payment in Step 1 to begin.</div>
+        <div id="log">Ready. Inject a payment in Step 1 or click "⚡ Auto-Run Demo".</div>
     </div>
 </div>
 
@@ -281,6 +335,7 @@ let selectedPacketId = null;
 let prevBalances = {};
 let prevTxCount = 0;
 let toastTimer = null;
+let keyLoaded = false;
 
 function showToast(msg, type = '') {
     const el = document.getElementById('toast');
@@ -293,7 +348,8 @@ function showToast(msg, type = '') {
 function log(msg) {
     const el = document.getElementById('log');
     const line = '[' + new Date().toLocaleTimeString() + '] ' + msg;
-    el.textContent = line + '\n' + (el.textContent === 'Ready. Inject a payment in Step 1 to begin.' ? '' : el.textContent);
+    const starter = 'Ready. Inject a payment in Step 1 or click "⚡ Auto-Run Demo".';
+    el.textContent = line + '\n' + (el.textContent === starter ? '' : el.textContent);
 }
 
 function clearLog() {
@@ -315,8 +371,20 @@ function swapParticipants() {
 function togglePacket(id) {
     selectedPacketId = (selectedPacketId === id) ? null : id;
     document.getElementById('packetFilterHint').textContent =
-        selectedPacketId ? `Tracing ${selectedPacketId.substring(0, 8)}...` : 'Click a packet ID to trace';
+        selectedPacketId ? `Tracing ${selectedPacketId}` : 'Click a packet ID to trace';
     refresh();
+}
+
+async function toggleKeyBox() {
+    const box = document.getElementById('keyBox');
+    box.classList.toggle('open');
+    if (box.classList.contains('open') && !keyLoaded) {
+        const k = await fetch('/api/server-key').then(r => r.json());
+        document.getElementById('keyAlgo').textContent = `🔑 ${k.algorithm}`;
+        document.getElementById('keyScheme').textContent = k.hybridScheme;
+        document.getElementById('keyValue').textContent = k.publicKey;
+        keyLoaded = true;
+    }
 }
 
 async function withLoading(btnId, label, fn) {
@@ -325,7 +393,7 @@ async function withLoading(btnId, label, fn) {
     btn.disabled = true;
     btn.textContent = label;
     try {
-        await fn();
+        return await fn();
     } catch (e) {
         log('❌ Error: ' + e.message);
         showToast('Action failed', 'warn');
@@ -345,13 +413,23 @@ async function refresh() {
     const totalPackets = m.devices.reduce((sum, d) => sum + d.packetCount, 0);
     const bridgeHasPackets = m.devices.some(d => d.hasInternet && d.packetCount > 0);
 
+    // Sync startDevice dropdown once or preserve selection
+    const startSel = document.getElementById('startDevice');
+    const offlineDevices = m.devices.filter(d => !d.hasInternet);
+    if (offlineDevices.length > 0 && startSel.options.length !== offlineDevices.length) {
+        const cur = startSel.value;
+        startSel.innerHTML = offlineDevices
+            .map(d => `<option value="${d.deviceId}">${d.deviceId}</option>`).join('');
+        if (offlineDevices.some(d => d.deviceId === cur)) startSel.value = cur;
+    }
+
     document.getElementById('statDevices').textContent = m.devices.length;
     document.getElementById('statPackets').textContent = totalPackets;
     document.getElementById('statTxns').textContent = txs.length;
     document.getElementById('statCache').textContent = m.idempotencyCacheSize;
     document.getElementById('cacheInfo').textContent = `Cache: ${m.idempotencyCacheSize} hash(es)`;
 
-    // Highlight current suggested step
+    // Step & pipeline highlight
     document.getElementById('step1Box').classList.toggle('active', totalPackets === 0);
     document.getElementById('step2Box').classList.toggle('active', totalPackets > 0 && !bridgeHasPackets);
     document.getElementById('step3Box').classList.toggle('active', bridgeHasPackets);
@@ -359,6 +437,11 @@ async function refresh() {
         totalPackets === 0 ? 'Next: Inject a payment (Step 1)' :
         !bridgeHasPackets ? 'Next: Run gossip rounds (Step 2)' :
         'Next: Upload via 4G bridge (Step 3)';
+
+    document.getElementById('pipe1').className = 'pipe-node ' + (totalPackets > 0 ? 'done' : 'lit');
+    document.getElementById('pipe2').className = 'pipe-node ' + (bridgeHasPackets ? 'done' : (totalPackets > 0 ? 'lit' : ''));
+    document.getElementById('pipe3').className = 'pipe-node ' + (bridgeHasPackets ? 'lit' : (txs.length > 0 ? 'done' : ''));
+    document.getElementById('pipe4').className = 'pipe-node ' + (txs.length > 0 ? 'done' : '');
 
     // Devices
     document.getElementById('devices').innerHTML = m.devices.map(d => `
@@ -378,7 +461,7 @@ async function refresh() {
                     : d.packetIds.map(id => `
                         <span class="packet-id ${selectedPacketId === id ? 'selected' : ''}"
                               onclick="togglePacket('${id}')" title="Click to trace ${id}">
-                            ${id.substring(0, 10)}…
+                            ${id}
                         </span>`).join('')}
             </div>
         </div>
@@ -422,25 +505,27 @@ async function sendPacket() {
     const sender = document.getElementById('senderVpa').value;
     const receiver = document.getElementById('receiverVpa').value;
     const amount = parseFloat(document.getElementById('amount').value);
+    const startDevice = document.getElementById('startDevice').value || 'phone-alice';
     if (sender === receiver) {
         showToast('Sender and receiver must be different', 'warn');
-        return;
+        return false;
     }
     if (!amount || amount <= 0) {
         showToast('Enter a valid amount', 'warn');
-        return;
+        return false;
     }
-    await withLoading('btnSend', '⏳ Injecting...', async () => {
+    return await withLoading('btnSend', '⏳ Injecting...', async () => {
         const r = await fetch('/api/demo/send', {
             method: 'POST', headers: {'Content-Type': 'application/json'},
             body: JSON.stringify({
                 senderVpa: sender, receiverVpa: receiver, amount,
-                pin: document.getElementById('pin').value, ttl: 5, startDevice: 'phone-alice'
+                pin: document.getElementById('pin').value, ttl: 5, startDevice
             })
         }).then(res => res.json());
         log(`📤 Packet ${r.packetId.substring(0,8)} encrypted & injected at ${r.injectedAt} (TTL ${r.ttl})`);
-        showToast(`Injected ₹${amount} packet into mesh`, 'success');
+        showToast(`Injected ₹${amount} packet into ${r.injectedAt}`, 'success');
         await refresh();
+        return true;
     });
 }
 
@@ -466,10 +551,22 @@ async function flushBridges() {
     });
 }
 
+async function runAutoDemo() {
+    await withLoading('btnAuto', '⏳ Running...', async () => {
+        const ok = await sendPacket();
+        if (!ok) return;
+        await new Promise(r => setTimeout(r, 650));
+        await gossip();
+        await new Promise(r => setTimeout(r, 650));
+        await flushBridges();
+    });
+}
+
 async function resetMesh() {
     await withLoading('btnReset', '⏳ Resetting...', async () => {
         await fetch('/api/mesh/reset', {method: 'POST'});
         selectedPacketId = null;
+        document.getElementById('packetFilterHint').textContent = 'Click a packet ID to trace';
         log('🗑 Mesh + idempotency cache cleared');
         showToast('Mesh & cache reset', 'warn');
         await refresh();
